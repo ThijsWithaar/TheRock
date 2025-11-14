@@ -1,0 +1,41 @@
+From 6bc1c1110a2b5c556340d67705e01fcc108dc2aa Mon Sep 17 00:00:00 2001
+From: Thijs Withaar <thijs.withaar@gmail.com>
+Date: Sat, 12 Dec 2026 11:49:32 +0100
+Subject: [PATCH] Kpack: Use system zstd, to make colmap not crash
+
+---
+ shared/kpack/CMakeLists.txt         | 4 ++--
+ shared/kpack/runtime/CMakeLists.txt | 2 +-
+ 2 files changed, 3 insertions(+), 3 deletions(-)
+
+diff --git a/shared/kpack/CMakeLists.txt b/shared/kpack/CMakeLists.txt
+index 7b90a43d87c..4a357a66316 100644
+--- a/shared/kpack/CMakeLists.txt
++++ b/shared/kpack/CMakeLists.txt
+@@ -21,8 +21,8 @@ if(BUILD_RUNTIME)
+     if(NOT TARGET zstd::libzstd)
+         if(TARGET zstd::libzstd_shared)
+             add_library(zstd::libzstd ALIAS zstd::libzstd_shared)
+-        elseif(TARGET zstd::libzstd_static)
+-            add_library(zstd::libzstd ALIAS zstd::libzstd_static)
++        #elseif(TARGET zstd::libzstd_static)
++        #    add_library(zstd::libzstd ALIAS zstd::libzstd_static)
+         else()
+             message(
+                 FATAL_ERROR
+diff --git a/shared/kpack/runtime/CMakeLists.txt b/shared/kpack/runtime/CMakeLists.txt
+index 9774bc59348..f73ab6d22d3 100644
+--- a/shared/kpack/runtime/CMakeLists.txt
++++ b/shared/kpack/runtime/CMakeLists.txt
+@@ -32,7 +32,7 @@ target_include_directories(rocm_kpack
+ target_link_libraries(rocm_kpack
+     PRIVATE
+         msgpack-cxx
+-        zstd::libzstd
++        zstd::libzstd_shared
+ )
+ 
+ # Symbol visibility control
+-- 
+2.47.3
+

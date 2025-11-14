@@ -1,0 +1,17 @@
+{
+	"name": "ROCM (trixie)",
+	"features": {
+		"../shared": {}
+	},
+	"dockerFile": "../../dockerfiles/debian_trixie.Dockerfile",
+	"build": {
+		"target": "therock_trixie",
+		"cacheFrom": "thijswithaar/debian:rocm_trixie"
+	},
+	"containerEnv": {
+		"DISPLAY": "${localEnv:DISPLAY}",
+		"WAYLAND_DISPLAY": "${localEnv:WAYLAND_DISPLAY}"
+	},
+	"workspaceMount": "source=${localWorkspaceFolder},target=/mnt/workspace,type=bind",
+	"workspaceFolder": "/mnt/workspace"
+}

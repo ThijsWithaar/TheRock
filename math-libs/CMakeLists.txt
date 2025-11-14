@@ -637,6 +637,7 @@ if(THEROCK_ENABLE_HIPTENSOR AND _ck_enabled)
       -DROCM_DIR=
       "-DHIPTENSOR_BUILD_TESTS=$<BOOL:${THEROCK_BUILD_TESTING}>"
       -DHIPTENSOR_USE_SYSTEM_GOOGLETEST=ON # Use therock-googletest
+      -DHIPTENSOR_BUILD_SAMPLES=OFF
       -DCMAKE_BUILD_WITH_INSTALL_RPATH=ON # Needed for Ninja build
     CMAKE_INCLUDES
       therock_explicit_finders.cmake

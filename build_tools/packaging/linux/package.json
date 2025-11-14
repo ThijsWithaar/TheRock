@@ -38,6 +38,7 @@
         ]
       }
     ],
+    "Disable_DWZ": "True",
     "Gfxarch": "False"
   },
   {
@@ -274,6 +275,7 @@
         ]
       }
     ],
+    "Disable_DWZ": "True",
     "Gfxarch": "False"
   },
   {
@@ -358,6 +360,7 @@
         ]
       }
     ],
+    "Disable_DWZ": "True",
     "Gfxarch": "False"
   },
   {
@@ -432,6 +435,7 @@
   },
   {
     "Package": "amdrocm-fft-test",
+    "Disablepackaging": "True",
     "Version": "",
     "Architecture": "amd64",
     "BuildArch": "x86_64",
@@ -651,6 +655,7 @@
         ]
       }
     ],
+    "Disable_DWZ": "True",
     "Gfxarch": "True"
   },
   {
@@ -699,6 +704,7 @@
   },
   {
     "Package": "amdrocm-sparse-test",
+    "Disablepackaging": "True",
     "Version": "",
     "Architecture": "amd64",
     "BuildArch": "x86_64",
@@ -819,6 +825,7 @@
         ]
       }
     ],
+    "Disable_DWZ": "True",
     "Gfxarch": "True"
   },
   {
@@ -935,6 +942,7 @@
         ]
       }
     ],
+    "Disable_DWZ": "True",
     "Gfxarch": "True"
   },
   {
@@ -1165,6 +1173,7 @@
   },
   {
     "Package": "amdrocm-rocalution-test",
+    "Disablepackaging": "True",
     "Version": "",
     "Architecture": "amd64",
     "BuildArch": "x86_64",
@@ -1273,6 +1282,7 @@
   },
   {
     "Package": "amdrocm-hiptensor-test",
+    "Disablepackaging": "True",
     "Version": "",
     "Architecture": "amd64",
     "BuildArch": "x86_64",
@@ -1354,6 +1364,7 @@
   },
   {
     "Package": "amdrocm-rand-test",
+    "Disablepackaging": "True",
     "Version": "",
     "Architecture": "amd64",
     "BuildArch": "x86_64",
@@ -1677,6 +1688,7 @@
         ]
       }
     ],
+    "Disable_DWZ": "True",
     "Gfxarch": "False"
   },
   {
@@ -1955,10 +1967,12 @@
         ]
       }
     ],
+    "Disable_DWZ": "True",
     "Gfxarch": "False"
   },
   {
     "Package": "amdrocm-opencl-test",
+    "Disablepackaging": "True",
     "Version": "",
     "Architecture": "amd64",
     "BuildArch": "x86_64",
@@ -2315,6 +2329,7 @@
         ]
       }
     ],
+    "Disable_DWZ": "True",
     "Gfxarch": "False"
   },
   {
@@ -2381,6 +2396,7 @@
   },
   {
     "Package": "amdrocm-rccl-test",
+    "Disablepackaging": "True",
     "Version": "",
     "Architecture": "amd64",
     "BuildArch": "x86_64",
@@ -2509,6 +2525,7 @@
   },
   {
     "Package": "amdrocm-rocshmem-test",
+    "Disablepackaging": "True",
     "Version": "",
     "Architecture": "amd64",
     "BuildArch": "x86_64",
@@ -2581,6 +2598,7 @@
         ]
       }
     ],
+    "Disable_DWZ": "True",
     "Gfxarch": "False"
   },
   {
@@ -2850,10 +2868,12 @@
         ]
       }
     ],
+    "Disable_DWZ": "True",
     "Gfxarch": "True"
   },
   {
     "Package": "amdrocm-rdc-test",
+    "Disablepackaging": "True",
     "Version": "",
     "Architecture": "amd64",
     "BuildArch": "x86_64",
@@ -3055,6 +3075,7 @@
   },
   {
     "Package": "amdrocm-decode-test",
+    "Disablepackaging": "True",
     "Version": "",
     "Architecture": "amd64",
     "BuildArch": "x86_64",
@@ -3165,6 +3186,7 @@
   },
   {
     "Package": "amdrocm-jpeg-test",
+    "Disablepackaging": "True",
     "Version": "",
     "Architecture": "amd64",
     "BuildArch": "x86_64",
@@ -3275,6 +3297,7 @@
   },
   {
     "Package": "amdrocm-rpp-test",
+    "Disablepackaging": "True",
     "Version": "",
     "Architecture": "amd64",
     "BuildArch": "x86_64",
@@ -3461,6 +3484,7 @@
   },
   {
     "Package": "amdrocm-hipfile-test",
+    "Disablepackaging": "True",
     "Version": "",
     "Architecture": "amd64",
     "BuildArch": "x86_64",

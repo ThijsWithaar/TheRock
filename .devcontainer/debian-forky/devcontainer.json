@@ -1,0 +1,17 @@
+{
+	"name": "ROCM (forky)",
+	"features": {
+		"../shared": {}
+	},
+	"dockerFile": "../../dockerfiles/debian_forky.Dockerfile",
+	"build": {
+		"target": "therock_forky",
+		"cacheFrom": "thijswithaar/debian:rocm_forky"
+	},
+	"containerEnv": {
+		"DISPLAY": "${localEnv:DISPLAY}",
+		"WAYLAND_DISPLAY": "${localEnv:WAYLAND_DISPLAY}"
+	},
+	"workspaceMount": "source=${localWorkspaceFolder},target=/mnt/workspace,type=bind",
+	"workspaceFolder": "/mnt/workspace"
+}
