@@ -626,9 +626,9 @@ add_custom_command(
   DEPENDS therock-dist
   OUTPUT ${THEROCK_BINARY_DIR}/acpp_external.state
   WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}/compiler/AdaptiveCpp
-  COMMAND cmake -B${THEROCK_BINARY_DIR}/acpp.build -DROCM_PATH=${THEROCK_BINARY_DIR}/dist/rocm -DCPACK_GENERATOR=DEB -DGPU_TARGETS=${GPU_TARGETS_COMMAS} -DCMAKE_CXX_COMPILER=clang++-19 -DCLANG_INCLUDE_PATH=/usr/include/clang/19/include
+  COMMAND cmake -B${THEROCK_BINARY_DIR}/acpp.build -DROCM_PATH=${ROCM_PATH} -DCPACK_GENERATOR=DEB -DGPU_TARGETS=${GPU_TARGETS_COMMAS} -DCMAKE_CXX_COMPILER=clang++-19 -DCLANG_INCLUDE_PATH=/usr/include/clang/19/include
   COMMAND cmake --build ${THEROCK_BINARY_DIR}/acpp.build --target package
-  COMMAND touch ${THEROCK_BINARY_DIR}/acpp_external.state
+  COMMAND ${CMAKE_COMMAND} -E touch ${THEROCK_BINARY_DIR}/acpp_external.state
 )
 add_custom_target(therock-acpp ALL DEPENDS ${THEROCK_BINARY_DIR}/acpp_external.state)
 
