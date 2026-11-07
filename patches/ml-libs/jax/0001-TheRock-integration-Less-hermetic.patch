@@ -1,0 +1,187 @@
+From c8af07a48bca9cf1ecf7a9ac97ea036632145365 Mon Sep 17 00:00:00 2001
+From: Thijs Withaar <thijs.withaar@gmail.com>
+Date: Sat, 28 Nov 2026 14:34:45 +0100
+Subject: [PATCH] TheRock integration: Less hermetic
+
+---
+ MODULE.bazel                                |  1 +
+ build.sh                                    | 26 ++++++++
+ build/build.py                              |  9 +++
+ build/rocm/rocm.bazelrc                     |  7 ++-
+ third_party/xla/rocm_sysdeps_fallback.patch | 69 +++++++++++++++++++++
+ 5 files changed, 111 insertions(+), 1 deletion(-)
+ create mode 100755 build.sh
+ create mode 100644 third_party/xla/rocm_sysdeps_fallback.patch
+
+diff --git a/MODULE.bazel b/MODULE.bazel
+index ce1efe8fa0..df44448a5e 100644
+--- a/MODULE.bazel
++++ b/MODULE.bazel
+@@ -36,6 +36,7 @@ archive_override(
+     integrity = "sha256-36ShaHarFVfL2d9zbKsGU/j13GFfbWfy48gm1PnQjGE=",
+     patch_strip = 1,
+     patches = [
++        "//third_party:xla/rocm_sysdeps_fallback.patch",
+         "//third_party:xla/xpu_triton_hook.patch",
+         "//third_party:xla/nvptx_compiler_target.patch",
+     ],
+diff --git a/build.sh b/build.sh
+new file mode 100755
+index 0000000000..ab6e3f7dc2
+--- /dev/null
++++ b/build.sh
+@@ -0,0 +1,26 @@
++#!/bin/bash
++# This is a test script to make the CMake target 'therock-jax' work, as defined in /mnt/workspace/CMakeLists.txt
++# The main CMake script builds ROCm from source. this test script builds JAX based on that.
++# The goal is to have both ROCm, pytorch and jax libraries, all using the system libraries of Debian Trixie where possible.
++set -eu
++
++# Aliases for the Cmake add_custom_command() arguments:
++shopt -s expand_aliases
++alias WORKING_DIRECTORY='cd'
++alias COMMAND=''
++
++# These parameters are available in /mnt/workspace/CMakeLists.txt:
++CMAKE_SOURCE_DIR=/mnt/workspace
++THEROCK_BINARY_DIR=${CMAKE_SOURCE_DIR}/build/${OS_ID_VERSION}
++ROCM_PATH=${THEROCK_BINARY_DIR}/dist/rocm
++GPU_TARGETS_COMMAS="gfx1100,gfx1101,gfx1102,gfx1103"
++
++ROCM_VERSION=${ROCM_VERSION:-$(tr -d '\n' < "${ROCM_PATH}/.info/version")}
++Python3_VERSION_MAJOR=`python3 -c "import sys; print(f'{sys.version_info.major}')"`
++Python3_VERSION_MINOR=`python3 -c "import sys; print(f'{sys.version_info.minor}')"`
++PYTHON_VERSION="${Python3_VERSION_MAJOR}.${Python3_VERSION_MINOR}"
++
++# The CMake add_custom_command() arguments that define the 'therock-jax' target:
++WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}/ml-libs/jax
++COMMAND python3 "${CMAKE_SOURCE_DIR}/ml-libs/jax/build/build.py" build --wheels=jax,jaxlib,jax-rocm-plugin,jax-rocm-pjrt --rocm_amdgpu_targets="${GPU_TARGETS_COMMAS}" --rocm_path="${ROCM_PATH}" --rocm_version="${ROCM_VERSION}" --local_xla_path="${CMAKE_SOURCE_DIR}/ml-libs/xla" --bazel_startup_options="--bazelrc=build/rocm/rocm.bazelrc" --bazel_options=--config=rocm_local_wheel --bazel_options=--repo_env=ML_WHEEL_TYPE=release --output_path="${THEROCK_BINARY_DIR}/jax"
++COMMAND touch ${THEROCK_BINARY_DIR}/jax.state
+diff --git a/build/build.py b/build/build.py
+index dba153d455..a326141834 100755
+--- a/build/build.py
++++ b/build/build.py
+@@ -675,11 +675,20 @@ async def main():
+     if args.rocm_path:
+       logging.debug("ROCm toolkit path: %s", args.rocm_path)
+       wheel_build_command_base.append(f"--action_env=ROCM_PATH=\"{args.rocm_path}\"")
++      wheel_build_command_base.append(f"--repo_env=ROCM_PATH=\"{args.rocm_path}\"")
+     if args.rocm_amdgpu_targets:
+       logging.debug("ROCm AMD GPU targets: %s", args.rocm_amdgpu_targets)
+       wheel_build_command_base.append(
+           f"--action_env=TF_ROCM_AMDGPU_TARGETS={args.rocm_amdgpu_targets}"
+       )
++      wheel_build_command_base.append(
++          f"--repo_env=TF_ROCM_AMDGPU_TARGETS={args.rocm_amdgpu_targets}"
++      )
++    if args.rocm_version:
++      logging.debug("ROCm AMD version: %s", args.rocm_version)
++      wheel_build_command_base.append(
++          f"--action_env=ROCM_VERSION={args.rocm_version}"
++      )
+ 
+   if "oneapi" in args.wheels:
+     wheel_build_command_base.append("--config=oneapi")
+diff --git a/build/rocm/rocm.bazelrc b/build/rocm/rocm.bazelrc
+index 106dd83cfd..529328d18c 100644
+--- a/build/rocm/rocm.bazelrc
++++ b/build/rocm/rocm.bazelrc
+@@ -13,7 +13,6 @@ common:rocm --action_env=HIPCC_COMPILE_FLAGS_APPEND=--offload-compress
+ common:rocm --action_env=ROCM_VERSION
+ common:rocm --copt=-Wno-gnu-offsetof-extensions
+ common:rocm --copt=-Qunused-arguments
+-common:rocm --repo_env=TF_ROCM_AMDGPU_TARGETS="gfx900,gfx906,gfx908,gfx90a,gfx942,gfx950,gfx1010,gfx1011,gfx1012,gfx1030,gfx1031,gfx1032,gfx1033,gfx1034,gfx1035,gfx1036,gfx1100,gfx1101,gfx1102,gfx1103,gfx1150,gfx1151,gfx1152,gfx1153,gfx1200,gfx1201,gfx1250"
+ # Used for @xla//build_tools/rocm:parallel_gpu_execute
+ common:rocm --legacy_external_runfiles=true
+ 
+@@ -40,6 +39,12 @@ common:rocm_clang_hermetic_local_sysroot --@rules_ml_toolchain//cc/sysroots:use_
+ build:rocm_release_wheel --config=rocm_clang_hermetic
+ build:rocm_release_wheel --@local_config_rocm//rocm:rocm_path_type=link_only
+ 
++build:rocm_local_wheel --config=rocm_release_wheel
++build:rocm_local_wheel --copt=-resource-dir=external/rules_ml_toolchain++toolchain_ext+llvm18_linux_x86_64/lib/clang/18
++build:rocm_local_wheel --host_copt=-resource-dir=external/rules_ml_toolchain++toolchain_ext+llvm18_linux_x86_64/lib/clang/18
++build:rocm_local_wheel --linkopt=-resource-dir=external/rules_ml_toolchain++toolchain_ext+llvm18_linux_x86_64/lib/clang/18
++build:rocm_local_wheel --host_linkopt=-resource-dir=external/rules_ml_toolchain++toolchain_ext+llvm18_linux_x86_64/lib/clang/18
++
+ test:rocm --test_timeout=920,2400,7200,9600
+ test:rocm --flaky_test_attempts=3
+ test:rocm --test_verbose_timeout_warnings
+diff --git a/third_party/xla/rocm_sysdeps_fallback.patch b/third_party/xla/rocm_sysdeps_fallback.patch
+new file mode 100644
+index 0000000000..0f3a40d58f
+--- /dev/null
++++ b/third_party/xla/rocm_sysdeps_fallback.patch
+@@ -0,0 +1,69 @@
++diff --git a/third_party/gpus/rocm/BUILD.tpl b/third_party/gpus/rocm/BUILD.tpl
++--- a/third_party/gpus/rocm/BUILD.tpl
+++++ b/third_party/gpus/rocm/BUILD.tpl
++@@ -559,25 +559,40 @@
++-# System libraries bundled by TheRock ROCm under lib/rocm_sysdeps/lib, exposed
++-# as real link targets (not just runtime data) so consumers like MORI's
++-# libhsakmt.a resolve drm/numa symbols against the ROCm-shipped copies instead
++-# of the host's /usr/lib. Requires a TheRock layout (hermetic distribution or a
++-# TheRock-based local ROCm); classic ROCm installs do not ship rocm_sysdeps.
++-rocm_lib_import(
++-    name = "drm",
++-    data = [":system_libs_data"],
++-    interface_library = "%{rocm_root}/lib/rocm_sysdeps/lib/libdrm.so",
++-    deps = [":system_libs"],
++-)
++-
++-rocm_lib_import(
++-    name = "drm_amdgpu",
++-    data = [":system_libs_data"],
++-    interface_library = "%{rocm_root}/lib/rocm_sysdeps/lib/libdrm_amdgpu.so",
++-    deps = [":system_libs"],
++-)
++-
++-rocm_lib_import(
++-    name = "numa",
++-    data = [":system_libs_data"],
++-    interface_library = "%{rocm_root}/lib/rocm_sysdeps/lib/libnuma.so",
++-    deps = [":system_libs"],
++-)
+++# Use bundled system libraries when available; local TheRock builds can omit
+++# them when configured with THEROCK_BUNDLE_SYSDEPS=OFF.
+++_DRM_LIBS = glob(
+++    ["%{rocm_root}/lib/rocm_sysdeps/lib/libdrm.so"],
+++    allow_empty = True,
+++)
+++cc_library(
+++    name = "drm",
+++    srcs = _DRM_LIBS,
+++    data = [":system_libs_data"],
+++    linkopts = ["-L/usr/lib/x86_64-linux-gnu", "-ldrm"] if not _DRM_LIBS else [],
+++    visibility = ["//visibility:public"],
+++    deps = [":system_libs"],
+++)
+++
+++_DRM_AMDGPU_LIBS = glob(
+++    ["%{rocm_root}/lib/rocm_sysdeps/lib/libdrm_amdgpu.so"],
+++    allow_empty = True,
+++)
+++cc_library(
+++    name = "drm_amdgpu",
+++    srcs = _DRM_AMDGPU_LIBS,
+++    data = [":system_libs_data"],
+++    linkopts = ["-L/usr/lib/x86_64-linux-gnu", "-ldrm_amdgpu"] if not _DRM_AMDGPU_LIBS else [],
+++    visibility = ["//visibility:public"],
+++    deps = [":system_libs"],
+++)
+++
+++_NUMA_LIBS = glob(
+++    ["%{rocm_root}/lib/rocm_sysdeps/lib/libnuma.so"],
+++    allow_empty = True,
+++)
+++cc_library(
+++    name = "numa",
+++    srcs = _NUMA_LIBS,
+++    data = [":system_libs_data"],
+++    linkopts = ["-L/usr/lib/x86_64-linux-gnu", "-lnuma"] if not _NUMA_LIBS else [],
+++    visibility = ["//visibility:public"],
+++    deps = [":system_libs"],
+++)
+-- 
+2.47.3
+

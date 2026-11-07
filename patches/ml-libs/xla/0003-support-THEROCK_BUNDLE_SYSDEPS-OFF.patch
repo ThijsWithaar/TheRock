@@ -1,0 +1,72 @@
+From b49934fb83359df937e0ca9109f3b651ee22ca55 Mon Sep 17 00:00:00 2001
+From: Thijs Withaar <thijs.withaar@gmail.com>
+Date: Sat, 28 Nov 2026 19:19:38 +0100
+Subject: [PATCH] support THEROCK_BUNDLE_SYSDEPS=OFF
+
+---
+ third_party/gpus/rocm/BUILD.tpl | 37 +++++++++++++++++++++++----------
+ 1 file changed, 26 insertions(+), 11 deletions(-)
+
+diff --git a/third_party/gpus/rocm/BUILD.tpl b/third_party/gpus/rocm/BUILD.tpl
+index 07b56ccf1f..1a532ea5d1 100644
+--- a/third_party/gpus/rocm/BUILD.tpl
++++ b/third_party/gpus/rocm/BUILD.tpl
+@@ -556,29 +556,44 @@ cc_library(
+     }),
+ )
+ 
+-# System libraries bundled by TheRock ROCm under lib/rocm_sysdeps/lib, exposed
+-# as real link targets (not just runtime data) so consumers like MORI's
+-# libhsakmt.a resolve drm/numa symbols against the ROCm-shipped copies instead
+-# of the host's /usr/lib. Requires a TheRock layout (hermetic distribution or a
+-# TheRock-based local ROCm); classic ROCm installs do not ship rocm_sysdeps.
+-rocm_lib_import(
++# Use bundled system libraries when available; local TheRock builds can omit
++# them when configured with THEROCK_BUNDLE_SYSDEPS=OFF.
++_DRM_LIBS = glob(
++    ["%{rocm_root}/lib/rocm_sysdeps/lib/libdrm.so"],
++    allow_empty = True,
++)
++cc_library(
+     name = "drm",
++    srcs = _DRM_LIBS,
+     data = [":system_libs_data"],
+-    interface_library = "%{rocm_root}/lib/rocm_sysdeps/lib/libdrm.so",
++    linkopts = ["-L/usr/lib/x86_64-linux-gnu", "-ldrm"] if not _DRM_LIBS else [],
++    visibility = ["//visibility:public"],
+     deps = [":system_libs"],
+ )
+ 
+-rocm_lib_import(
++_DRM_AMDGPU_LIBS = glob(
++    ["%{rocm_root}/lib/rocm_sysdeps/lib/libdrm_amdgpu.so"],
++    allow_empty = True,
++)
++cc_library(
+     name = "drm_amdgpu",
++    srcs = _DRM_AMDGPU_LIBS,
+     data = [":system_libs_data"],
+-    interface_library = "%{rocm_root}/lib/rocm_sysdeps/lib/libdrm_amdgpu.so",
++    linkopts = ["-L/usr/lib/x86_64-linux-gnu", "-ldrm_amdgpu"] if not _DRM_AMDGPU_LIBS else [],
++    visibility = ["//visibility:public"],
+     deps = [":system_libs"],
+ )
+ 
+-rocm_lib_import(
++_NUMA_LIBS = glob(
++    ["%{rocm_root}/lib/rocm_sysdeps/lib/libnuma.so"],
++    allow_empty = True,
++)
++cc_library(
+     name = "numa",
++    srcs = _NUMA_LIBS,
+     data = [":system_libs_data"],
+-    interface_library = "%{rocm_root}/lib/rocm_sysdeps/lib/libnuma.so",
++    linkopts = ["-L/usr/lib/x86_64-linux-gnu", "-lnuma"] if not _NUMA_LIBS else [],
++    visibility = ["//visibility:public"],
+     deps = [":system_libs"],
+ )
+ 
+-- 
+2.47.3
+
