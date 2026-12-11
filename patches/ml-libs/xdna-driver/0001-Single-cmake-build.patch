@@ -1,0 +1,160 @@
+From 839ccf03f9f3ad697c42bdfc12671fe90bbe896a Mon Sep 17 00:00:00 2001
+From: Thijs Withaar <thijs.withaar@gmail.com>
+Date: Fri, 11 Dec 2026 12:16:11 +0100
+Subject: [PATCH 1/2] Single cmake build
+
+---
+ CMake/pkg.cmake   | 11 ++++++++++
+ CMake/xrt.cmake   | 52 ++++++++++++++++++++++++++++++-----------------
+ CMakeLists.txt    |  1 +
+ CMakePresets.json | 26 ++++++++++++++++++++++++
+ build.sh          |  5 +++++
+ 5 files changed, 76 insertions(+), 19 deletions(-)
+ create mode 100644 CMakePresets.json
+ create mode 100755 build.sh
+
+diff --git a/CMake/pkg.cmake b/CMake/pkg.cmake
+index 0cc75ea5..43da7bbd 100644
+--- a/CMake/pkg.cmake
++++ b/CMake/pkg.cmake
+@@ -170,3 +170,14 @@ else()
+ endif()
+ 
+ include(CPack)
++
++if(XDNA_BUILD_XRT)
++  find_program(CPACK_EXECUTABLE cpack REQUIRED)
++  add_custom_target(package_xrt
++    COMMAND "${CPACK_EXECUTABLE}" --config "${CMAKE_BINARY_DIR}/xrt/CPackConfig.cmake" -G DEB
++      -B "${CMAKE_BINARY_DIR}"
++    DEPENDS package
++    COMMENT "Creating XRT packages"
++    VERBATIM
++  )
++endif()
+diff --git a/CMake/xrt.cmake b/CMake/xrt.cmake
+index cf299e1a..f8fd9f2e 100644
+--- a/CMake/xrt.cmake
++++ b/CMake/xrt.cmake
+@@ -1,24 +1,27 @@
+ # SPDX-License-Identifier: Apache-2.0
+ # Copyright (C) 2023-2025, Advanced Micro Devices, Inc. All rights reserved.
+ 
+-# Bring in XRT git submodule and exclude parts of XRT we don't need
+-set(XRT_EXCLUDE_SUB_DIRECTORY
+-  src/runtime_src/core/pcie/emulation
+-  src/runtime_src/core/pcie/windows
+-  src/runtime_src/core/pcie/driver
+-  src/runtime_src/core/pcie/tools
+-  src/runtime_src/core/pcie/noop
+-
+-  src/runtime_src/core/tools
+-  src/runtime_src/core/edge
+-
+-  src/runtime_src/tools
+-  src/runtime_src/xocl
+-  src/runtime_src/ert
+-  src/runtime_src/xrt
+-
+-  tests/validate
+-  )
++# Bring in XRT git submodule. Exclude components not needed by the shim-only
++# build, unless the full XRT build is requested.
++if(NOT XDNA_BUILD_XRT)
++  set(XRT_EXCLUDE_SUB_DIRECTORY
++    src/runtime_src/core/pcie/emulation
++    src/runtime_src/core/pcie/windows
++    src/runtime_src/core/pcie/driver
++    src/runtime_src/core/pcie/tools
++    src/runtime_src/core/pcie/noop
++
++    src/runtime_src/core/tools
++    src/runtime_src/core/edge
++
++    src/runtime_src/tools
++    src/runtime_src/xocl
++    src/runtime_src/ert
++    src/runtime_src/xrt
++
++    tests/validate
++    )
++endif()
+ 
+ # Instruct XRT to build the npu component
+ set(XRT_NPU 1)
+@@ -36,4 +39,15 @@ set(XDNA_XRT_DIR xrt/src)
+ set(XRT_SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/${XDNA_XRT_DIR}")
+ set(XRT_BINARY_DIR "${CMAKE_CURRENT_BINARY_DIR}/${XDNA_XRT_DIR}")
+ 
+-add_subdirectory(${XDNA_XRT_DIR} EXCLUDE_FROM_ALL)
++if(XDNA_BUILD_XRT)
++  add_subdirectory(${XDNA_XRT_DIR})
++
++  file(MAKE_DIRECTORY "${CMAKE_BINARY_DIR}/xrt")
++  configure_file(
++    "${CMAKE_BINARY_DIR}/CPackConfig.cmake"
++    "${CMAKE_BINARY_DIR}/xrt/CPackConfig.cmake"
++    COPYONLY
++  )
++else()
++  add_subdirectory(${XDNA_XRT_DIR} EXCLUDE_FROM_ALL)
++endif()
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index bb635e84..13468d4b 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -5,6 +5,7 @@ cmake_minimum_required(VERSION 3.19.0)
+ project("amd-xdna")
+ set(PROJECT_DESCRIPTION "AMD XDNA driver and SHIM for Linux")
+ option(SKIP_KMOD "Building and packaging SHIM without driver and firmware" 1)
++option(XDNA_BUILD_XRT "Build XRT from the submodule as part of this project" OFF)
+ 
+ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+ 
+diff --git a/CMakePresets.json b/CMakePresets.json
+new file mode 100644
+index 00000000..c8e7eaa8
+--- /dev/null
++++ b/CMakePresets.json
+@@ -0,0 +1,26 @@
++{
++	"version": 2,
++	"configurePresets": [
++		{
++			"name": "default",
++			"generator": "Ninja",
++			"binaryDir": "${sourceDir}/build",
++			"cacheVariables": {
++				"CMAKE_BUILD_TYPE": "Release",
++				"SKIP_KMOD": "ON",
++				"XDNA_BUILD_XRT": "ON",
++				"XRT_NPU": "ON",
++				"XRT_ENABLE_WERROR": "0"
++			}
++		}
++	],
++	"buildPresets": [
++		{
++			"name": "default",
++			"configurePreset": "default",
++			"targets": [
++				"package_xrt"
++			]
++		}
++	]
++}
+\ No newline at end of file
+diff --git a/build.sh b/build.sh
+new file mode 100755
+index 00000000..b013e2d2
+--- /dev/null
++++ b/build.sh
+@@ -0,0 +1,5 @@
++#!/bin/bash
++
++sudo apt -y -qq install systemtap-sdt-dev ocl-icd-dev
++(cd xrt; git submodule update --init --recursive)
++cmake --preset default && cmake --build --preset default
+-- 
+2.47.3
+

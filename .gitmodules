@@ -62,3 +62,6 @@
 [submodule "ml-libs/llama.cpp"]
 	path = ml-libs/llama.cpp
 	url = https://github.com/ggerganov/llama.cpp
+[submodule "ml-libs/xdna-driver"]
+	path = ml-libs/xdna-driver
+	url = https://github.com/amd/xdna-driver.git

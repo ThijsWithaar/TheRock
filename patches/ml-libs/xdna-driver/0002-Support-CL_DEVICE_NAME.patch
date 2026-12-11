@@ -1,0 +1,91 @@
+From 91bb3aa911cd19b636755a35b09455650ff2b0c4 Mon Sep 17 00:00:00 2001
+From: Thijs Withaar <thijs.withaar@gmail.com>
+Date: Fri, 11 Dec 2026 15:30:39 +0100
+Subject: [PATCH 2/2] Support CL_DEVICE_NAME
+
+---
+ src/shim/device.cpp | 11 +++++++++++
+ src/shim/device.h   |  3 +++
+ src/shim/fence.h    |  2 +-
+ src/shim/pcidrv.h   |  2 ++
+ src/shim/platform.h |  2 +-
+ 5 files changed, 18 insertions(+), 2 deletions(-)
+
+diff --git a/src/shim/device.cpp b/src/shim/device.cpp
+index fad31fd9..7ecc40c1 100644
+--- a/src/shim/device.cpp
++++ b/src/shim/device.cpp
+@@ -2782,6 +2782,17 @@ device::
+   m_pdev.close();
+ }
+ 
++void
++device::
++get_device_info(xclDeviceInfo2* info)
++{
++  std::memset(info, 0, sizeof(*info));
++
++  const auto name = xrt_core::device_query<query::rom_vbnv>(this);
++  const auto length = name.copy(info->mName, sizeof(info->mName) - 1, 0);
++  info->mName[length] = '\0';
++}
++
+ bool
+ device::
+ is_platform_part() const
+diff --git a/src/shim/device.h b/src/shim/device.h
+index b160c12e..0b78e5ab 100644
+--- a/src/shim/device.h
++++ b/src/shim/device.h
+@@ -42,6 +42,9 @@ public:
+   bool
+   is_platform_part() const;
+ 
++  void
++  get_device_info(xclDeviceInfo2* info) override;
++
+ // ISHIM APIs supported are listed below
+ public:
+   void
+diff --git a/src/shim/fence.h b/src/shim/fence.h
+index 5d142045..0aab663b 100644
+--- a/src/shim/fence.h
++++ b/src/shim/fence.h
+@@ -50,7 +50,7 @@ public:
+   wait(uint64_t state) const;
+ 
+   void
+-  signal(uint64_t state) const;
++  signal(uint64_t state) const override;
+ 
+ private:
+   const pdev& m_pdev;
+diff --git a/src/shim/pcidrv.h b/src/shim/pcidrv.h
+index 339f5ad3..ed49998d 100644
+--- a/src/shim/pcidrv.h
++++ b/src/shim/pcidrv.h
+@@ -27,6 +27,8 @@ class drv : public xrt_core::pci::drv
+ public:
+   //using xrt_core::pci::drv::drv;
+ 
++  virtual ~drv() = default;
++
+   bool
+   is_user() const override;
+ 
+diff --git a/src/shim/platform.h b/src/shim/platform.h
+index bf37015d..ddbc6b07 100644
+--- a/src/shim/platform.h
++++ b/src/shim/platform.h
+@@ -175,7 +175,7 @@ class platform_drv
+ {
+ public:
+   platform_drv(std::shared_ptr<const drv>& driver);
+-  ~platform_drv();
++  virtual ~platform_drv();
+ 
+   virtual void
+   drv_open(const std::string& sysfs_name) const;
+-- 
+2.47.3
+
